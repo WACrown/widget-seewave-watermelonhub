@@ -2,6 +2,16 @@
 
 A multi-channel waveform viewer widget for SiYuan.
 
+## Screenshots
+
+Light theme:
+
+![Light theme](images/preview-light.png)
+
+Dark theme:
+
+![Dark theme](images/preview-dark.png)
+
 ## Features
 
 - Display up to 6 channels from a CSV file
