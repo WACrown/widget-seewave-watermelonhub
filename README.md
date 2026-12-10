@@ -63,6 +63,8 @@ TIME,CH1,CH2,CH3,CH4,CH5,CH6
 说明：
 
 - `TIME` 和至少一个 `CH1`～`CH6` 列必须存在
+- **单位**：`TIME` 为秒（s），必须按秒填写；`CH1～CH6` 为伏特（V）
+- 支持科学计数法，如 `1.6e-07`、`-2.5e-03`
 - 列顺序不限，缺失的通道自动隐藏
 - `CH1 Peak Detect` 等其它列会自动忽略
 - 支持完整 Tek CSV（包含 `Model`、`Sample Interval` 等前缀元数据行）
