@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seewave 波形挂件</title>
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem('seewave-theme') || 'light'; } catch (e) {}
+</script>
+<style>
+:root{
+  --bg:#ffffff;
+  --panel:#ffffff;
+  --border:#dbe3ee;
+  --text:#1e293b;
+  --muted:#64748b;
+  --brown:#b45309;
+  --accent:#0891b2;
+  --good:#059669;
+  --bad:#dc2626;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+}
+.app{height:100%;min-width:0;display:flex;flex-direction:column;gap:7px;padding:8px 10px 10px}
+.topbar{flex:none;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-height:26px}
+.brand{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;letter-spacing:.15em;color:#64748b;user-select:none;white-space:nowrap}
+.brand-mark{width:14px;height:14px;border-radius:3px;background:
+  linear-gradient(90deg,transparent 0 2px,#ca8a04 2px 5px,transparent 5px 7px,#0891b2 7px 10px,transparent 10px 12px,#7c3aed 12px 14px),
+  #f8fafc;box-shadow:inset 0 0 0 1px #dbe3ee;border:1px solid #dbe3ee}
+.legend{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;min-width:0}
+.legend .item{display:flex;align-items:center;gap:4px;color:#475569;cursor:pointer;user-select:none;white-space:nowrap;padding:1px 5px;border-radius:5px;border:1px solid transparent;transition:background .12s,border-color .12s,opacity .12s}
+.legend .item.off{opacity:.35}
+.legend .item.sel{border-color:var(--ring,#0891b2);background:rgba(148,163,184,.12)}
+.legend .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.legend .vpd{font-family:Consolas,"Cascadia Mono",monospace;font-size:10px;color:#94a3b8;margin-left:1px}
+.meta{flex:1 1 130px;min-width:90px;font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toolbar{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap}
+.group{display:flex;align-items:center;background:#f8fafc;border:1px solid var(--border);border-radius:6px;overflow:hidden;height:26px}
+.group .glabel{font-size:9px;color:#64748b;padding:0 4px 0 6px;font-family:Consolas,monospace}
+.group button{appearance:none;background:transparent;border:0;color:#475569;width:22px;height:26px;font-size:14px;line-height:1;cursor:pointer}
+.group button:hover{background:#e8eef6;color:#0f172a}
+.group button:disabled{opacity:.4;cursor:not-allowed;background:transparent}
+button.toolbtn{background:#f8fafc;border:1px solid var(--border);color:#334155;border-radius:6px;height:26px;padding:0 8px;font-size:11px;cursor:pointer;white-space:nowrap}
+button.toolbtn:hover{background:#e8eef6}
+button.toolbtn:disabled{opacity:.45;cursor:not-allowed}
+button.toolbtn.icon{width:26px;padding:0;font-size:14px;line-height:1}
+#themeBtn,#fsBtn{display:flex;align-items:center;justify-content:center;padding:0}
+#themeBtn svg,#fsBtn svg{width:14px;height:14px;display:block;pointer-events:none}
+.chart-wrap{position:relative;flex:1 1 auto;min-height:120px;border-radius:10px;overflow:hidden;background:#ffffff;box-shadow:0 8px 26px rgba(15,23,42,.07),inset 0 0 0 1px #dbe3ee}
+canvas#chart{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.hud{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);pointer-events:none;z-index:3}
+.readout{position:static;min-width:152px;max-width:min(300px,calc(100vw - 24px));padding:6px 8px;border-radius:7px;background:rgba(255,255,255,.96);border:1px solid #dbe3ee;box-shadow:0 6px 20px rgba(15,23,42,.08);backdrop-filter:blur(6px);font-size:11px;color:#475569;pointer-events:none}
+.readout .head{font-size:9px;letter-spacing:.12em;color:#94a3b8;text-transform:uppercase;margin-bottom:3px}
+.ro-row{display:flex;align-items:center;gap:5px;line-height:1.55}
+.ro-row .dot{width:6px;height:6px;border-radius:50%;flex:none}
+.ro-row .name{width:30px;color:#64748b;font-size:10.5px}
+.ro-row .val{margin-left:auto;font-family:Consolas,"Cascadia Mono",monospace;font-size:11px;color:#0f172a}
+.ro-time{margin-top:3px;padding-top:4px;border-top:1px solid #e2e8f0;font-family:Consolas,"Cascadia Mono",monospace;color:#64748b;font-size:10px}
+.range-panel{pointer-events:auto;width:min(340px,calc(100vw - 24px));max-height:min(320px,calc(100vh - 150px));overflow:auto;border:1px solid #dbe3ee;border-radius:8px;background:rgba(255,255,255,.97);box-shadow:0 8px 28px rgba(15,23,42,.12);padding:5px 8px 7px}
+.range-panel[hidden]{display:none}
+.range-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:3px}
+.range-title{font-size:9px;letter-spacing:.12em;color:#94a3b8;text-transform:uppercase}
+.range-time{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px;color:#0e7490}
+.range-close{margin-left:auto;background:transparent;border:0;color:#94a3b8;font-size:16px;line-height:1;cursor:pointer;padding:0 3px;border-radius:4px}
+.range-close:hover{color:#0f172a;background:#eef2f7}
+.range-table{display:grid;grid-template-columns:minmax(54px,70px) repeat(3,minmax(74px,1fr));gap:0 6px;font-size:10.5px}
+.range-table .rt-h{font-size:9px;color:#94a3b8;letter-spacing:.05em;padding:2px 3px;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.range-table .rt-ch{display:flex;align-items:center;gap:5px;padding:2px 3px;border-bottom:1px solid #f1f5f9;color:#64748b;white-space:nowrap}
+.range-table .rt-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.range-table .rt-c{padding:2px 3px;border-bottom:1px solid #f1f5f9;font-family:Consolas,"Cascadia Mono",monospace;color:#0f172a;text-align:right;white-space:nowrap}
+.range-table .num{text-align:right}
+.range-table .rt-empty{grid-column:1/-1;padding:6px 3px;color:#94a3b8;font-size:10.5px}
+.toast{position:absolute;left:50%;bottom:14px;transform:translate(-50%,6px);padding:5px 10px;border-radius:6px;background:rgba(15,23,42,.9);color:#e2e8f0;font-size:11px;opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:9;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.loading{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.95);color:#64748b;font-size:11.5px;letter-spacing:.03em}
+.loading[hidden]{display:none}
+.loading::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid #cbd5e1;border-top-color:#0891b2;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.data-error{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#ffffff;padding:18px}
+.data-error[hidden]{display:none}
+.de-title{font-size:14px;font-weight:600;color:#dc2626;margin-bottom:6px}
+.de-msg{font-size:11.5px;line-height:1.6;color:#475569;max-width:88%;margin-bottom:12px;white-space:pre-wrap}
+.de-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.de-actions button,.dialog-actions button{background:#f8fafc;border:1px solid var(--border);color:#334155;border-radius:6px;height:28px;padding:0 10px;font-size:11px;cursor:pointer}
+.de-actions button:hover,.dialog-actions button:hover{background:#e8eef6}
+.de-actions button.primary,.dialog-actions button.primary{background:#0e7490;border-color:#0e7490;color:#ffffff}
+.de-actions button.primary:hover,.dialog-actions button.primary:hover{background:#155e75}
+dialog{border:1px solid #dbe3ee;border-radius:10px;background:#ffffff;color:var(--text);box-shadow:0 24px 70px rgba(15,23,42,.22);padding:0}
+dialog::backdrop{background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
+#dataDialog{width:min(540px,calc(100vw - 20px));max-height:calc(100vh - 20px)}
+#helpDialog{width:min(440px,calc(100vw - 20px))}
+.dialog-inner{display:flex;flex-direction:column;gap:9px;padding:13px;max-height:calc(100vh - 22px);overflow:auto}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dialog-head h2{font-size:14px;margin:0;font-weight:600;color:#0f172a}
+.dialog-close{background:transparent;border:0;color:#64748b;font-size:19px;line-height:1;cursor:pointer;padding:0 3px;border-radius:4px}
+.dialog-close:hover{color:#0f172a;background:#eef2f7}
+.dialog-close:focus{outline:2px solid #38bdf8;outline-offset:2px}
+.source-card{border:1px solid #e2e8f0;border-radius:7px;background:#f8fafc;padding:7px 9px;display:flex;flex-direction:column;gap:3px}
+.source-row{display:flex;gap:8px;font-size:11px;line-height:1.45}
+.source-k{color:#64748b;flex:none;width:58px}
+.source-v{color:#0f172a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:10.5px}
+.dropzone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;border:1px dashed #cbd5e1;border-radius:8px;padding:16px 12px;cursor:pointer;background:#f8fafc;transition:border-color .15s,background .15s}
+.dropzone:hover,.dropzone.drag{border-color:#0891b2;background:#ecfeff}
+.dropzone.disabled{opacity:.5;cursor:not-allowed;border-color:#e2e8f0}
+.dropzone.busy{pointer-events:none;opacity:.6}
+.dz-title{font-size:12px;color:#334155}
+.dz-sub{font-size:10.5px;color:#94a3b8}
+.dialog-note{font-size:10.5px;line-height:1.6;color:#64748b}
+.dialog-status{font-size:11px;line-height:1.5;color:#64748b;min-height:16px;white-space:pre-wrap}
+.dialog-status.error{color:#dc2626}
+.dialog-status.ok{color:#059669}
+.dialog-status.warn{color:#d97706}
+.dialog-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.help-list{margin:0;padding-left:18px;font-size:11.5px;line-height:1.8;color:#475569}
+.help-list b{color:#0f172a}
+.help-list code{font-family:Consolas,monospace;color:#0e7490;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:3px;padding:0 3px}
+
+/* fullscreen: 90% panel with mask */
+html.fs-mode body::before{
+  content:"";position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:4;
+}
+html.fs-mode .app{
+  position:fixed;left:5vw;top:5vh;width:90vw;height:90vh;z-index:5;
+  padding:12px 14px 14px;border-radius:14px;background:#ffffff;
+  border:1px solid rgba(148,163,184,.35);
+  box-shadow:0 40px 120px rgba(0,0,0,.45);
+}
+html[data-theme="dark"].fs-mode .app{background:#05070b;border-color:rgba(120,160,220,.25)}
+
+@media (max-width:620px){
+  .app{padding:6px 7px 8px;gap:6px}
+  .brand-name{display:none}
+  .meta{flex-basis:100%;order:4;font-size:10px}
+  .toolbar{margin-left:0}
+  .range-panel{width:calc(100vw - 20px);max-height:min(300px,calc(100vh - 130px))}
+  .range-table{grid-template-columns:50px repeat(3,minmax(64px,1fr));gap:0 4px;font-size:9.5px}
+}
+[data-theme="dark"] body{background:#05070b;color:#c7d0dd}
+[data-theme="dark"] .brand{color:#8fa0b5}
+[data-theme="dark"] .brand-mark{
+  background:linear-gradient(90deg,transparent 0 2px,#ffe000 2px 5px,transparent 5px 7px,#22d3ee 7px 10px,transparent 10px 12px,#c084fc 12px 14px),#0b1220;
+  box-shadow:inset 0 0 0 1px #1e293b;border-color:#1e293b
+}
+[data-theme="dark"] .legend .item{color:#b9c4d4}
+[data-theme="dark"] .legend .item.sel{background:rgba(148,163,184,.16)}
+[data-theme="dark"] .legend .vpd{color:#77879c}
+[data-theme="dark"] .meta{color:#77879c}
+[data-theme="dark"] .group{background:#0b1019;border-color:#1e293b}
+[data-theme="dark"] .group .glabel{color:#8896a9}
+[data-theme="dark"] .group button{color:#cbd5e1}
+[data-theme="dark"] .group button:hover{background:#172033;color:#fff}
+[data-theme="dark"] button.toolbtn{background:#0b1019;border-color:#1e293b;color:#cbd5e1}
+[data-theme="dark"] button.toolbtn:hover{background:#172033}
+[data-theme="dark"] button.toolbtn:disabled{opacity:.4}
+[data-theme="dark"] .chart-wrap{background:#000;box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 0 0 1px rgba(120,160,220,.12)}
+[data-theme="dark"] .readout{background:rgba(5,8,12,.86);border-color:rgba(120,150,190,.24);color:#b9c4d4;box-shadow:none}
+[data-theme="dark"] .readout .head{color:#7f8ea3}
+[data-theme="dark"] .ro-row .name{color:#94a3b8}
+[data-theme="dark"] .ro-row .val{color:#e2e8f0}
+[data-theme="dark"] .ro-time{color:#8fa0b5;border-top-color:rgba(120,150,190,.13)}
+[data-theme="dark"] .range-panel{background:rgba(8,13,21,.92);border-color:#1e293b;box-shadow:0 8px 28px rgba(0,0,0,.45)}
+[data-theme="dark"] .range-title{color:#7f8ea3}
+[data-theme="dark"] .range-time{color:#bae6fd}
+[data-theme="dark"] .range-close{color:#94a3b8}
+[data-theme="dark"] .range-close:hover{color:#fff;background:#172033}
+[data-theme="dark"] .range-table .rt-h{color:#7f8ea3;border-bottom-color:rgba(120,150,190,.14)}
+[data-theme="dark"] .range-table .rt-ch{color:#94a3b8;border-bottom-color:rgba(120,150,190,.07)}
+[data-theme="dark"] .range-table .rt-c{color:#dbe5f1;border-bottom-color:rgba(120,150,190,.07)}
+[data-theme="dark"] .range-table .rt-empty{color:#7f8ea3}
+[data-theme="dark"] .toast{background:rgba(226,232,240,.94);color:#0f172a}
+[data-theme="dark"] .loading{background:rgba(5,8,12,.94);color:#9fb0c4}
+[data-theme="dark"] .loading::before{border-color:#1e4b5e;border-top-color:#22d3ee}
+[data-theme="dark"] .data-error{background:#05080c}
+[data-theme="dark"] .de-title{color:#f87171}
+[data-theme="dark"] .de-msg{color:#b9c4d4}
+[data-theme="dark"] .de-actions button,[data-theme="dark"] .dialog-actions button{background:#0b1019;border-color:#1e293b;color:#cbd5e1}
+[data-theme="dark"] .de-actions button:hover,[data-theme="dark"] .dialog-actions button:hover{background:#172033}
+[data-theme="dark"] .de-actions button.primary,[data-theme="dark"] .dialog-actions button.primary{background:#0e3444;border-color:#155e75;color:#d9f8ff}
+[data-theme="dark"] dialog{background:#080d15;border-color:#22324a;color:#c7d0dd;box-shadow:0 24px 70px rgba(0,0,0,.7)}
+[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.65)}
+[data-theme="dark"] .dialog-head h2{color:#e2e8f0}
+[data-theme="dark"] .dialog-close{color:#94a3b8}
+[data-theme="dark"] .dialog-close:hover{color:#fff;background:#172033}
+[data-theme="dark"] .source-card{background:#060b13;border-color:#1e293b}
+[data-theme="dark"] .source-k{color:#77879c}
+[data-theme="dark"] .source-v{color:#dbe5f1}
+[data-theme="dark"] .dropzone{border-color:#2b4460;background:rgba(11,20,33,.35)}
+[data-theme="dark"] .dropzone:hover,[data-theme="dark"] .dropzone.drag{border-color:#38bdf8;background:rgba(14,52,68,.25)}
+[data-theme="dark"] .dropzone.disabled{border-color:#1e293b}
+[data-theme="dark"] .dz-title{color:#c7d0dd}
+[data-theme="dark"] .dz-sub{color:#77879c}
+[data-theme="dark"] .dialog-note{color:#77879c}
+[data-theme="dark"] .dialog-status{color:#8fa0b5}
+[data-theme="dark"] .dialog-status.error{color:#f87171}
+[data-theme="dark"] .dialog-status.ok{color:#6ee7b7}
+[data-theme="dark"] .dialog-status.warn{color:#fbbf24}
+[data-theme="dark"] .help-list{color:#b9c4d4}
+[data-theme="dark"] .help-list b{color:#e2e8f0}
+[data-theme="dark"] .help-list code{color:#bae6fd;background:#0b1622;border-color:#1e293b}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand" title="Seewave">
+      <span class="brand-mark"></span>
+      <span class="brand-name">SEEWAVE</span>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="meta" id="dataMeta">正在载入数据…</div>
+    <div class="toolbar">
+      <div class="group" title="时间轴缩放"><span class="glabel">t</span><button data-zoom="xout" title="时间轴缩小">−</button><button data-zoom="xin" title="时间轴放大">+</button></div>
+      <div class="group" title="选中通道的电压增益"><span class="glabel">Y</span><button data-zoom="yout" title="电压缩小（V/div 变大）">−</button><button data-zoom="yin" title="电压放大（V/div 变小）">+</button></div>
+      <button class="toolbtn" id="dataBtn" title="数据源 / 上传 CSV">数据</button>
+      <button class="toolbtn" id="saveViewBtn" title="把当前通道位置和增益保存到挂件属性">保存位置</button>
+      <button class="toolbtn icon" id="fsBtn" title="全屏查看">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+      </button>
+      <button class="toolbtn icon" id="themeBtn" title="切换黑色背景" aria-label="切换黑色背景">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+      <button class="toolbtn icon" id="helpBtn" title="操作说明">?</button>
+      <button class="toolbtn icon" id="reset" title="复位：保存的位置 + X 轴">↺</button>
+    </div>
+  </header>
+
+  <div class="chart-wrap" id="chartWrap">
+    <canvas id="chart" aria-label="多通道波形图"></canvas>
+    <div class="hud">
+      <div class="readout" id="readout" style="display:none">
+        <div class="head">测量</div>
+        <div id="readoutBody">
+          <div id="readoutRows"></div>
+          <div class="ro-time" id="roTime">t = —</div>
+        </div>
+      </div>
+      <div class="range-panel" id="rangePanel" hidden>
+        <div class="range-head">
+          <span class="range-title">区间统计</span>
+          <span class="range-time" id="rangeTime"></span>
+          <button class="range-close" id="clearRange" title="清除选区">×</button>
+        </div>
+        <div class="range-table" id="rangeTable"></div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="loading" id="loading">正在载入数据…</div>
+    <div class="data-error" id="dataError" hidden>
+      <div class="de-title" id="dataErrorTitle">数据格式错误</div>
+      <div class="de-msg" id="dataErrorMsg"></div>
+      <div class="de-actions">
+        <button class="primary" id="errorUpload">上传新的 CSV</button>
+        <button id="errorBuiltin">使用内置数据</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog id="dataDialog">
+  <div class="dialog-inner">
+    <div class="dialog-head">
+      <h2>数据源</h2>
+      <button class="dialog-close" id="dataClose" title="关闭">×</button>
+    </div>
+    <div class="source-card">
+      <div class="source-row"><span class="source-k">当前数据</span><span class="source-v" id="currentSource">内置数据</span></div>
+      <div class="source-row"><span class="source-k">资源路径</span><span class="source-v mono" id="currentPath">—</span></div>
+    </div>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+      <div class="dz-title">点击选择 CSV，或拖拽到此处</div>
+      <div class="dz-sub">保存到思源资源文件，仅关联当前挂件</div>
+    </label>
+    <div class="dialog-note">
+      列头需要包含 <b>TIME</b> 和 <b>CH1…CH6</b> 中的任意列；<b>CHx Peak Detect</b> 等其它列自动忽略，缺失通道不显示。<br>
+      一个挂件只关联一份数据；上传新文件会覆盖当前关联文件。无数据时显示内置数据；无法解析时显示数据格式错误。
+    </div>
+    <div class="dialog-status" id="dataStatus"></div>
+    <div class="dialog-actions">
+      <button id="useBuiltin">使用内置数据</button>
+      <button id="dataCancel">关闭</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="helpDialog">
+  <div class="dialog-inner">
+    <div class="dialog-head">
+      <h2>操作说明</h2>
+      <button class="dialog-close" id="helpClose" title="关闭">×</button>
+    </div>
+    <ul class="help-list">
+      <li><b>选择通道</b>：点曲线、点左侧箭头、点图例</li>
+      <li><b>图例</b>：点未选中的图例只选中；点已选中的图例切换显示 / 隐藏</li>
+      <li><b>移动通道</b>：上下拖动左侧箭头；或用条带上的 <b>＋ / −</b> 微调（0.25 格 / 次）</li>
+      <li><b>电压缩放</b>：<b>Shift + 滚轮</b>，作用于选中通道；或点工具栏 <b>Y − / +</b></li>
+      <li><b>时间缩放</b>：普通滚轮；或点工具栏 <b>t − / +</b></li>
+      <li><b>区间统计</b>：左键拖动选择；左键单击取消</li>
+      <li><b>复位</b>：恢复保存的位置（未保存则自动适配）并复位 X 轴；<b>Shift + 复位</b> 强制自动适配</li>
+      <li><b>保存位置</b>：把通道增益与位置写入当前挂件块属性</li>
+      <li><b>全屏</b>：铺满 90% 屏幕放大查看，Esc 退出</li>
+    </ul>
+    <div class="dialog-actions">
+      <button id="helpCancel">关闭</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="builtin-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
