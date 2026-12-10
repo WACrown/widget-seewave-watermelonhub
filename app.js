@@ -1675,32 +1675,20 @@
   });
 
   const resetBtn = document.getElementById('reset');
-  resetBtn.addEventListener('click', e => reset(!!e.shiftKey));
+  resetBtn.addEventListener('click', reset);
 
-  function reset(forceAuto) {
+  function reset() {
     if (!dataset) return;
-    if (!forceAuto && savedView && Array.isArray(savedView.x) && savedView.x.length === 2) {
-      const a = Number(savedView.x[0]);
-      const b = Number(savedView.x[1]);
-      if (isFinite(a) && isFinite(b) && b > a) {
-        view.xmin = a;
-        view.xmax = b;
-      } else {
-        view.xmin = xInitial.min;
-        view.xmax = xInitial.max;
-      }
-    } else {
-      view.xmin = xInitial.min;
-      view.xmax = xInitial.max;
-    }
+    view.xmin = xInitial.min;
+    view.xmax = xInitial.max;
     clampXView();
-    applyViewState(forceAuto);
+    applyViewState(true);
     hover = null;
     selection = null;
     rangePanel.hidden = true;
     updateReadout();
     requestRender(true);
-    if (forceAuto) toast('已恢复自动适配');
+    toast('已恢复到初始状态');
   }
 
   // ---------------------------------------------------------------------------
@@ -2178,7 +2166,7 @@
   // ---------------------------------------------------------------------------
   // Boot
   // ---------------------------------------------------------------------------
-  let bootTheme = 'light';
+  let bootTheme = 'dark';
   try {
     const savedTheme = localStorage.getItem('seewave-theme');
     if (savedTheme === 'dark' || savedTheme === 'light') bootTheme = savedTheme;

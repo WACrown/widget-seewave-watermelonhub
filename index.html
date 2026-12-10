@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seewave 波形挂件</title>
 <script>
-try { document.documentElement.dataset.theme = localStorage.getItem('seewave-theme') || 'light'; } catch (e) {}
+try { document.documentElement.dataset.theme = localStorage.getItem('seewave-theme') || 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }
 </script>
 <style>
 :root{
@@ -18,6 +18,9 @@ try { document.documentElement.dataset.theme = localStorage.getItem('seewave-the
   --accent:#0891b2;
   --good:#059669;
   --bad:#dc2626;
+  --brand-bg:#0b1220;
+  --brand-border:rgba(255,255,255,.22);
+  --brand-wave:#ffe000;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -30,9 +33,9 @@ body{
 .app{height:100%;min-width:0;display:flex;flex-direction:column;gap:7px;padding:8px 10px 10px}
 .topbar{flex:none;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-height:26px}
 .brand{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:600;letter-spacing:.15em;color:#64748b;user-select:none;white-space:nowrap}
-.brand-mark{width:14px;height:14px;border-radius:3px;background:
-  linear-gradient(90deg,transparent 0 2px,#ca8a04 2px 5px,transparent 5px 7px,#0891b2 7px 10px,transparent 10px 12px,#7c3aed 12px 14px),
-  #f8fafc;box-shadow:inset 0 0 0 1px #dbe3ee;border:1px solid #dbe3ee}
+.brand-icon{width:18px;height:18px;display:block;flex:none;overflow:visible}
+.brand-wave{fill:none;stroke:var(--brand-wave);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.brand-glow{fill:none;stroke:var(--brand-wave);stroke-width:4;opacity:.22;filter:blur(.5px);stroke-linecap:round;stroke-linejoin:round}
 .legend{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:11px;min-width:0}
 .legend .item{display:flex;align-items:center;gap:4px;color:#475569;cursor:pointer;user-select:none;white-space:nowrap;padding:1px 5px;border-radius:5px;border:1px solid transparent;transition:background .12s,border-color .12s,opacity .12s}
 .legend .item.off{opacity:.35}
@@ -140,12 +143,13 @@ dialog::backdrop{background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
   .range-panel{width:calc(100vw - 20px);max-height:min(300px,calc(100vh - 130px))}
   .range-table{grid-template-columns:50px repeat(3,minmax(64px,1fr));gap:0 4px;font-size:9.5px}
 }
+[data-theme="light"]{
+  --brand-bg:#f1f5f9;
+  --brand-border:rgba(15,23,42,.14);
+  --brand-wave:#ca8a04;
+}
 [data-theme="dark"] body{background:#05070b;color:#c7d0dd}
 [data-theme="dark"] .brand{color:#8fa0b5}
-[data-theme="dark"] .brand-mark{
-  background:linear-gradient(90deg,transparent 0 2px,#ffe000 2px 5px,transparent 5px 7px,#22d3ee 7px 10px,transparent 10px 12px,#c084fc 12px 14px),#0b1220;
-  box-shadow:inset 0 0 0 1px #1e293b;border-color:#1e293b
-}
 [data-theme="dark"] .legend .item{color:#b9c4d4}
 [data-theme="dark"] .legend .item.sel{background:rgba(148,163,184,.16)}
 [data-theme="dark"] .legend .vpd{color:#77879c}
@@ -210,7 +214,11 @@ dialog::backdrop{background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
 <div class="app">
   <header class="topbar">
     <div class="brand" title="Seewave">
-      <span class="brand-mark"></span>
+      <svg class="brand-icon" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="0.5" y="0.5" width="31" height="31" rx="6.4" fill="var(--brand-bg)" stroke="var(--brand-border)"></rect>
+        <path class="brand-glow" d="M4.16 16.00 L4.75 14.86 L5.34 13.79 L5.94 12.84 L6.53 12.06 L7.12 11.51 L7.71 11.20 L8.30 11.15 L8.90 11.37 L9.49 11.85 L10.08 12.56 L10.67 13.46 L11.26 14.50 L11.86 15.62 L12.45 16.76 L13.04 17.86 L13.63 18.86 L14.22 19.70 L14.82 20.33 L15.41 20.73 L16.00 20.86 L16.59 20.73 L17.18 20.33 L17.78 19.70 L18.37 18.86 L18.96 17.86 L19.55 16.76 L20.14 15.62 L20.74 14.50 L21.33 13.46 L21.92 12.56 L22.51 11.85 L23.10 11.37 L23.70 11.15 L24.29 11.20 L24.88 11.51 L25.47 12.06 L26.06 12.84 L26.66 13.79 L27.25 14.86 L27.84 16.00"></path>
+        <path class="brand-wave" d="M4.16 16.00 L4.75 14.86 L5.34 13.79 L5.94 12.84 L6.53 12.06 L7.12 11.51 L7.71 11.20 L8.30 11.15 L8.90 11.37 L9.49 11.85 L10.08 12.56 L10.67 13.46 L11.26 14.50 L11.86 15.62 L12.45 16.76 L13.04 17.86 L13.63 18.86 L14.22 19.70 L14.82 20.33 L15.41 20.73 L16.00 20.86 L16.59 20.73 L17.18 20.33 L17.78 19.70 L18.37 18.86 L18.96 17.86 L19.55 16.76 L20.14 15.62 L20.74 14.50 L21.33 13.46 L21.92 12.56 L22.51 11.85 L23.10 11.37 L23.70 11.15 L24.29 11.20 L24.88 11.51 L25.47 12.06 L26.06 12.84 L26.66 13.79 L27.25 14.86 L27.84 16.00"></path>
+      </svg>
       <span class="brand-name">SEEWAVE</span>
     </div>
     <div class="legend" id="legend"></div>
@@ -314,7 +322,7 @@ dialog::backdrop{background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
       <li><b>电压缩放</b>：<b>Shift + 滚轮</b>，作用于选中通道；或点工具栏 <b>Y − / +</b></li>
       <li><b>时间缩放</b>：普通滚轮；或点工具栏 <b>t − / +</b></li>
       <li><b>区间统计</b>：左键拖动选择；左键单击取消</li>
-      <li><b>复位</b>：恢复保存的位置（未保存则自动适配）并复位 X 轴；<b>Shift + 复位</b> 强制自动适配</li>
+      <li><b>复位</b>：回到数据打开时的初始状态（完整时间范围 + 自动适配增益）</li>
       <li><b>锁定 / 解锁</b>：锁定后保存并固定当前视图（含 X 轴范围），隐藏其它按钮，只保留通道信息</li>
       <li><b>在浏览器中打开</b>：新窗口按当前视图放大查看</li>
     </ul>

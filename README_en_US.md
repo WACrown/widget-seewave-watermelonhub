@@ -4,13 +4,7 @@ A multi-channel waveform viewer widget for SiYuan.
 
 ## Screenshots
 
-Light theme:
-
-![Light theme](images/preview-light.png)
-
-Dark theme:
-
-![Dark theme](images/preview-dark.png)
+![Screenshot](preview.png)
 
 ## Features
 

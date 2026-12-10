@@ -4,13 +4,7 @@ Seewave 多通道波形挂件，用于在思源笔记中查看 CSV 示波器数�
 
 ## 界面预览
 
-白色主题：选择区间后右上角显示 Δt 与每通道统计，左侧彩色标记是通道的 0V 位置。
-
-![白色主题](images/preview-light.png)
-
-黑色主题：悬停查看某时刻各通道电压，通道可独立调整增益与垂直位置。
-
-![黑色主题](images/preview-dark.png)
+![界面预览](preview.png)
 
 ## 功能
 
@@ -92,7 +86,7 @@ TIME,CH1,CH2,CH3,CH4,CH5,CH6
 - `builtin-data.js`：内置兜底 CSV
 - `widget.json`：挂件元信息
 
-发布包用 `python build_package.py` 生成，只包含运行所需文件和集市要求的 `README`，不含仓库里的截图与 CHANGELOG：
+发布包只包含运行所需文件和集市要求的 `README`，不含仓库里的截图、CHANGELOG 与许可证：
 
 ```
 widget.json  index.html  app.js  builtin-data.js
