@@ -110,7 +110,7 @@
   const helpCancel = document.getElementById('helpCancel');
   const themeBtn = document.getElementById('themeBtn');
   const fsBtn = document.getElementById('fsBtn');
-  const saveViewBtn = document.getElementById('saveViewBtn');
+  const lockBtn = document.getElementById('lockBtn');
   const dataBtn = document.getElementById('dataBtn');
   const rangePanel = document.getElementById('rangePanel');
   const rangeTime = document.getElementById('rangeTime');
@@ -149,6 +149,7 @@
   let builtinDataset = null;
   let savedView = null;
   let pendingState = null;
+  let locked = false;
   let initToken = 0;
   let uiBusy = false;
 
@@ -547,7 +548,12 @@
   }
 
   function serializeView() {
-    return JSON.stringify({ v: 1, ch: channelsPayload() });
+    return JSON.stringify({
+      v: 2,
+      lock: locked,
+      x: [Number(view.xmin.toPrecision(12)), Number(view.xmax.toPrecision(12))],
+      ch: channelsPayload()
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -583,6 +589,14 @@
         view.xmax = b;
         clampXView();
       }
+    } else if (savedView && Array.isArray(savedView.x) && savedView.x.length === 2) {
+      const a = Number(savedView.x[0]);
+      const b = Number(savedView.x[1]);
+      if (isFinite(a) && isFinite(b) && b > a) {
+        view.xmin = a;
+        view.xmax = b;
+        clampXView();
+      }
     }
 
     hover = null;
@@ -591,11 +605,13 @@
     hideDataError();
 
     applyViewState(false);
+    locked = !pendingState && !!(savedView && savedView.lock);
     pendingState = null;
     buildLegend();
     buildReadout();
     updateMeta();
     updateReadout();
+    applyLockUi();
     baseDirty = true;
     requestRender(true);
   }
@@ -644,6 +660,7 @@
   }
 
   function onLegendClick(id) {
+    if (locked) return;
     if (selectedId !== id) {
       selectedId = id;
     } else {
@@ -678,6 +695,10 @@
   }
 
   function updateReadout() {
+    if (locked) {
+      readout.style.display = 'none';
+      return;
+    }
     const c = hover;
     if (!c) {
       readout.style.display = 'none';
@@ -1212,7 +1233,7 @@
   }
 
   function drawControls(g) {
-    if (!dataset) return;
+    if (!dataset || locked) return;
     const list = arrowLayout();
     g.save();
     // zero markers
@@ -1453,7 +1474,7 @@
   }
 
   canvas.addEventListener('pointerdown', e => {
-    if (!dataset) return;
+    if (!dataset || locked) return;
     if (e.button !== 0 && e.button !== 2) return;
     const r = canvas.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
@@ -1494,6 +1515,7 @@
   });
 
   canvas.addEventListener('pointermove', e => {
+    if (locked) return;
     const r = canvas.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
 
@@ -1606,7 +1628,7 @@
   });
 
   canvas.addEventListener('wheel', e => {
-    if (!dataset) return;
+    if (!dataset || locked) return;
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
     const px = e.clientX - r.left, py = e.clientY - r.top;
@@ -1657,8 +1679,20 @@
 
   function reset(forceAuto) {
     if (!dataset) return;
-    view.xmin = xInitial.min;
-    view.xmax = xInitial.max;
+    if (!forceAuto && savedView && Array.isArray(savedView.x) && savedView.x.length === 2) {
+      const a = Number(savedView.x[0]);
+      const b = Number(savedView.x[1]);
+      if (isFinite(a) && isFinite(b) && b > a) {
+        view.xmin = a;
+        view.xmax = b;
+      } else {
+        view.xmin = xInitial.min;
+        view.xmax = xInitial.max;
+      }
+    } else {
+      view.xmin = xInitial.min;
+      view.xmax = xInitial.max;
+    }
     clampXView();
     applyViewState(forceAuto);
     hover = null;
@@ -1669,17 +1703,54 @@
     if (forceAuto) toast('已恢复自动适配');
   }
 
-  saveViewBtn.addEventListener('click', () => {
+  // ---------------------------------------------------------------------------
+  // Lock / unlock: save and freeze the whole view (X range + channel gain/position)
+  // ---------------------------------------------------------------------------
+  const LOCK_ICONS = {
+    open: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 7.5-2"></path></svg>`,
+    closed: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 1 1 8 0v4"></path></svg>`
+  };
+
+  function applyLockUi() {
+    const root = document.querySelector('.app');
+    if (root) root.classList.toggle('locked', locked);
+    lockBtn.innerHTML = locked ? LOCK_ICONS.closed : LOCK_ICONS.open;
+    lockBtn.title = locked ? '解锁（允许编辑）' : '锁定并保存当前视图';
+    lockBtn.setAttribute('aria-label', lockBtn.title);
+    canvas.style.cursor = locked ? 'default' : 'crosshair';
+    if (locked) {
+      hover = null;
+      selection = null;
+      rangePanel.hidden = true;
+      updateReadout();
+    }
+    syncLegend();
+    requestRender(true);
+  }
+
+  async function toggleLock() {
     if (!dataset) return;
-    if (!blockId) { toast('未找到挂件块 ID，无法保存'); return; }
+    const next = !locked;
+    locked = next;
     const payload = serializeView();
-    setBlockAttrs(blockId, { 'custom-seewave-view': payload })
-      .then(() => {
-        savedView = parseSavedView(payload);
-        toast('已保存位置');
-      })
-      .catch(err => toast('保存失败：' + (err.message || err)));
-  });
+    applyLockUi();
+    if (!blockId) {
+      toast(next ? '已锁定（未找到块 ID，仅本页生效）' : '已解锁（仅本页生效）');
+      return;
+    }
+    try {
+      await setBlockAttrs(blockId, { 'custom-seewave-view': payload });
+      savedView = parseSavedView(payload);
+      toast(next ? '已锁定并保存视图' : '已解锁');
+    } catch (err) {
+      locked = !next;
+      applyLockUi();
+      toast('保存失败：' + (err.message || err));
+    }
+  }
+
+  lockBtn.addEventListener('click', toggleLock);
+  if (lockBtn) lockBtn.innerHTML = LOCK_ICONS.open;
 
   themeBtn.addEventListener('click', () => applyTheme(currentTheme === 'light' ? 'dark' : 'light'));
   clearRange.addEventListener('click', clearSelection);

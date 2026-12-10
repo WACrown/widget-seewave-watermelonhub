@@ -50,8 +50,13 @@ button.toolbtn{background:#f8fafc;border:1px solid var(--border);color:#334155;b
 button.toolbtn:hover{background:#e8eef6}
 button.toolbtn:disabled{opacity:.45;cursor:not-allowed}
 button.toolbtn.icon{width:26px;padding:0;font-size:14px;line-height:1}
-#themeBtn,#fsBtn{display:flex;align-items:center;justify-content:center;padding:0}
-#themeBtn svg,#fsBtn svg{width:14px;height:14px;display:block;pointer-events:none}
+#themeBtn,#fsBtn,#dataBtn,#lockBtn{display:flex;align-items:center;justify-content:center;padding:0}
+#themeBtn svg,#fsBtn svg,#dataBtn svg,#lockBtn svg{width:14px;height:14px;display:block;pointer-events:none}
+.app.locked .brand,
+.app.locked .meta,
+.app.locked .group,
+.app.locked .toolbtn:not(#lockBtn){display:none}
+.app.locked .legend .item{pointer-events:none;cursor:default}
 .chart-wrap{position:relative;flex:1 1 auto;min-height:120px;border-radius:10px;overflow:hidden;background:#ffffff;box-shadow:0 8px 26px rgba(15,23,42,.07),inset 0 0 0 1px #dbe3ee}
 canvas#chart{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .hud{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);pointer-events:none;z-index:3}
@@ -213,8 +218,12 @@ dialog::backdrop{background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
     <div class="toolbar">
       <div class="group" title="时间轴缩放"><span class="glabel">t</span><button data-zoom="xout" title="时间轴缩小">−</button><button data-zoom="xin" title="时间轴放大">+</button></div>
       <div class="group" title="选中通道的电压增益"><span class="glabel">Y</span><button data-zoom="yout" title="电压缩小（V/div 变大）">−</button><button data-zoom="yin" title="电压放大（V/div 变小）">+</button></div>
-      <button class="toolbtn" id="dataBtn" title="数据源 / 上传 CSV">数据</button>
-      <button class="toolbtn" id="saveViewBtn" title="把当前通道位置和增益保存到挂件属性">保存位置</button>
+      <button class="toolbtn icon" id="dataBtn" title="数据源 / 上传 CSV" aria-label="数据源">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5"></path><path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path></svg>
+      </button>
+      <button class="toolbtn icon" id="lockBtn" title="锁定并保存当前视图" aria-label="锁定">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 7.5-2"></path></svg>
+      </button>
       <button class="toolbtn icon" id="fsBtn" title="在浏览器中打开">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path></svg>
       </button>
@@ -306,7 +315,7 @@ dialog::backdrop{background:rgba(15,23,42,.32);backdrop-filter:blur(2px)}
       <li><b>时间缩放</b>：普通滚轮；或点工具栏 <b>t − / +</b></li>
       <li><b>区间统计</b>：左键拖动选择；左键单击取消</li>
       <li><b>复位</b>：恢复保存的位置（未保存则自动适配）并复位 X 轴；<b>Shift + 复位</b> 强制自动适配</li>
-      <li><b>保存位置</b>：把通道增益与位置写入当前挂件块属性</li>
+      <li><b>锁定 / 解锁</b>：锁定后保存并固定当前视图（含 X 轴范围），隐藏其它按钮，只保留通道信息</li>
       <li><b>在浏览器中打开</b>：新窗口按当前视图放大查看</li>
     </ul>
     <div class="dialog-actions">

@@ -21,8 +21,8 @@ Dark theme:
 - Drag the colored marker to move a channel; use the `+` / `−` buttons in the left strip for fine steps
 - `Shift`/`Ctrl` + wheel changes the selected channel's V/div; plain wheel zooms time
 - Left-drag for a time range; the top-right panel shows Δt, per-channel max / min / average
-- Save the channel layout to the block attribute `custom-seewave-view` (no X-axis data)
-- Reset restores the saved layout and X axis; `Shift` + reset forces auto-fit
+- Lock / unlock saves and freezes the whole view (X range + per-channel gain and position). While locked, all buttons, data info and left controls are hidden; only the channel legend remains. The lock state is stored in the block attribute.
+- Reset restores the locked view (X range included); `Shift` + reset forces auto-fit
 - Black/white theme toggle and a 90% fullscreen overlay
 - Upload one CSV per widget; the file is stored in `data/assets/<blockId>-seewave.csv`
 - Built-in fallback data and a clear data-format-error state
