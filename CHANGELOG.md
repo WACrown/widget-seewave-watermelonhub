@@ -12,7 +12,7 @@
 - Saved view stored in the block attribute `custom-seewave-view` (V/div and offset only).
 - Reset restores the saved view and X axis; `Shift` + reset forces auto-fit.
 - Double click reset removed; the strip buttons can be clicked rapidly without resetting. Reset is only on `↺`.
-- Added a fullscreen button: 90% overlay with mask, with an in-page fallback.
+- Added an "open in browser" button: opens the current view in a new window (time range and per-channel gain/position are carried over via the URL).
 - Range statistics moved into the top-right floating panel.
 
 ## 0.1.0 - 2026-12-10

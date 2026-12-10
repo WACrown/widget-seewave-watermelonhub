@@ -148,9 +148,9 @@
   let sourceLabel = '内置数据';
   let builtinDataset = null;
   let savedView = null;
+  let pendingState = null;
   let initToken = 0;
   let uiBusy = false;
-  let fsActive = false;
 
   let lastYWheel = 0;
   let toastTimer = 0;
@@ -515,9 +515,24 @@
     }
   }
 
+  function readStateParam() {
+    try {
+      const raw = new URLSearchParams(window.location.search).get('state');
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object') return null;
+      return obj;
+    } catch (err) {
+      return null;
+    }
+  }
+
   function applyViewState(forceAuto) {
+    const source = !forceAuto && pendingState && pendingState.ch
+      ? pendingState.ch
+      : (!forceAuto && savedView ? savedView.ch : null);
     for (const ch of presentChannels) {
-      const saved = !forceAuto && savedView && savedView.ch ? savedView.ch[String(ch.id)] : null;
+      const saved = source ? source[String(ch.id)] : null;
       if (saved && isFinite(Number(saved.vpd)) && Number(saved.vpd) > 0) {
         chState[ch.id] = {
           vpd: clamp(Number(saved.vpd), VPD_MIN, VPD_MAX),
@@ -532,16 +547,7 @@
   }
 
   function serializeView() {
-    const ch = {};
-    for (const c of presentChannels) {
-      const st = chState[c.id];
-      if (!st) continue;
-      ch[String(c.id)] = {
-        vpd: Number(st.vpd.toPrecision(6)),
-        off: Number(st.off.toFixed(4))
-      };
-    }
-    return JSON.stringify({ v: 1, ch });
+    return JSON.stringify({ v: 1, ch: channelsPayload() });
   }
 
   // ---------------------------------------------------------------------------
@@ -569,12 +575,23 @@
     xInitial = { min: t0, max: tEnd };
     view = { xmin: t0, xmax: tEnd };
 
+    if (pendingState && Array.isArray(pendingState.x) && pendingState.x.length === 2) {
+      const a = Number(pendingState.x[0]);
+      const b = Number(pendingState.x[1]);
+      if (isFinite(a) && isFinite(b) && b > a) {
+        view.xmin = a;
+        view.xmax = b;
+        clampXView();
+      }
+    }
+
     hover = null;
     selection = null;
     rangePanel.hidden = true;
     hideDataError();
 
     applyViewState(false);
+    pendingState = null;
     buildLegend();
     buildReadout();
     updateMeta();
@@ -1667,45 +1684,50 @@
   themeBtn.addEventListener('click', () => applyTheme(currentTheme === 'light' ? 'dark' : 'light'));
   clearRange.addEventListener('click', clearSelection);
 
-  const FS_EXPAND = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>`;
-  const FS_CLOSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"></path><path d="M21 8h-3a2 2 0 0 1-2-2V3"></path><path d="M3 16h3a2 2 0 0 1 2 2v3"></path><path d="M16 21v-3a2 2 0 0 1 2-2h3"></path></svg>`;
-
-  function setFsUi(active) {
-    fsActive = active;
-    document.documentElement.classList.toggle('fs-mode', active);
-    fsBtn.innerHTML = active ? FS_CLOSE : FS_EXPAND;
-    fsBtn.title = active ? '退出全屏（Esc）' : '全屏查看';
-    fsBtn.setAttribute('aria-label', fsBtn.title);
-    setTimeout(resize, 60);
+  // ---------------------------------------------------------------------------
+  // Open the current view in a separate browser window
+  // ---------------------------------------------------------------------------
+  function channelsPayload() {
+    const ch = {};
+    for (const c of presentChannels) {
+      const st = chState[c.id];
+      if (!st) continue;
+      ch[String(c.id)] = {
+        vpd: Number(st.vpd.toPrecision(6)),
+        off: Number(st.off.toFixed(4))
+      };
+    }
+    return ch;
   }
 
-  async function toggleFullscreen() {
-    if (fsActive) {
-      if (document.fullscreenElement) {
-        try { await document.exitFullscreen(); } catch (err) { /* ignore */ }
-      }
-      setFsUi(false);
-      return;
-    }
-    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  function openInBrowser() {
+    if (!dataset) return;
+    const url = new URL(window.location.href);
+    if (blockId) url.searchParams.set('blockId', blockId);
+    const snapshot = JSON.stringify({
+      x: [Number(view.xmin.toPrecision(12)), Number(view.xmax.toPrecision(12))],
+      ch: channelsPayload()
+    });
+    url.searchParams.set('state', snapshot);
+    let win = null;
     try {
-      await document.documentElement.requestFullscreen();
-      setFsUi(true);
+      win = window.open(url.toString(), '_blank');
     } catch (err) {
-      setFsUi(true);
-      toast('浏览器未允许全屏，已使用页内放大');
+      win = null;
+    }
+    if (win) {
+      try { win.opener = null; } catch (err) { /* ignore */ }
+    } else {
+      toast('浏览器阻止了新窗口，请允许弹窗后重试');
     }
   }
 
-  fsBtn.addEventListener('click', toggleFullscreen);
-
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && fsActive) setFsUi(false);
-  });
+  fsBtn.addEventListener('click', openInBrowser);
+  fsBtn.title = '在浏览器中打开';
+  fsBtn.setAttribute('aria-label', fsBtn.title);
 
   window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
-      if (fsActive && !document.fullscreenElement) setFsUi(false);
       hover = null;
       selection = null;
       rangePanel.hidden = true;
@@ -2097,6 +2119,7 @@
   resize();
 
   blockId = getWidgetBlockId();
+  pendingState = readStateParam();
   updateDataDialogSource();
   loadData();
 })();
