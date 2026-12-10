@@ -14,6 +14,7 @@
 - Double click reset removed; the strip buttons can be clicked rapidly without resetting. Reset is only on `↺`.
 - Added an "open in browser" button: opens the current view in a new window (time range and per-channel gain/position are carried over via the URL).
 - Range statistics moved into the top-right floating panel.
+- Release package trimmed: `python build_package.py` now packs only runtime files plus the bazaar-required README (no screenshots, CHANGELOG or LICENSE in the zip).
 
 ## 0.1.0 - 2026-12-10
 

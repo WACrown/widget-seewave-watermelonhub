@@ -92,6 +92,13 @@ TIME,CH1,CH2,CH3,CH4,CH5,CH6
 - `builtin-data.js`：内置兜底 CSV
 - `widget.json`：挂件元信息
 
+发布包用 `python build_package.py` 生成，只包含运行所需文件和集市要求的 `README`，不含仓库里的截图与 CHANGELOG：
+
+```
+widget.json  index.html  app.js  builtin-data.js
+icon.png     preview.png README.md README_en_US.md
+```
+
 独立调试时，如果不通过思源打开，会因为没有挂件块 ID 而显示内置数据，上传与保存功能不可用。联调时可以在 URL 中附加 `?blockId=<blockId>` 模拟挂件块。
 
 ## 依赖的思源 API
