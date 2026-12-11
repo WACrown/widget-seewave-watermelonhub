@@ -5,8 +5,8 @@
   "version": "0.2.3",
   "minAppVersion": "3.0.0",
   "displayName": {
-    "default": "Seewave WatermelonHub",
-    "zh_CN": "Seewave 波形挂件"
+    "default": "seewave-watermelonhub",
+    "zh_CN": "seewave-watermelonhub"
   },
   "description": {
     "default": "Multi-channel CSV waveform viewer with per-channel gain and position, black/white themes, range statistics and an open-in-browser view. Each widget can load its own CSV stored in SiYuan assets.",
